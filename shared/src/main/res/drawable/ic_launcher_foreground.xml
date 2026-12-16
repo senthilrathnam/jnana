@@ -1,8 +1,0 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <!-- Diya (lamp of knowledge): flame over a bowl -->
-    <path android:fillColor="#F5A623" android:pathData="M54,24 C62,35 69,44 69,55 A15,15 0 0 1 39,55 C39,44 46,35 54,24 Z" />
-    <path android:fillColor="#FFE08A" android:pathData="M54,40 C58,46 61,50 61,56 A7,7 0 0 1 47,56 C47,50 50,46 54,40 Z" />
-    <path android:fillColor="#D98A2B" android:pathData="M31,71 L77,71 Q73,86 54,86 Q35,86 31,71 Z" />
-</vector>

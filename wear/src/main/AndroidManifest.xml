@@ -61,7 +61,7 @@
             </intent-filter>
             <meta-data
                 android:name="androidx.wear.tiles.PREVIEW"
-                android:resource="@drawable/ic_launcher_foreground" />
+                android:resource="@mipmap/ic_launcher_round" />
         </service>
 
         <service
