@@ -1,0 +1,15 @@
+*.iml
+.gradle/
+.idea/
+.kotlin/
+local.properties
+build/
+.cxx/
+captures/
+third_party/whisper.cpp/
+wear/libs/*.aar
+*.bin
+
+# Release signing key and its password: back these up privately, never commit them.
+signing/
+release/
