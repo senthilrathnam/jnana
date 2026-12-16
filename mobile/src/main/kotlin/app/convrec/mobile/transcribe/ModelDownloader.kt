@@ -15,8 +15,8 @@ import java.io.File
 import java.security.MessageDigest
 
 /**
- * Fetches the Whisper model once, through Android's DownloadManager (so Jnana itself
- * needs no internet permission), checks it against a pinned SHA-256, then moves it
+ * Fetches the Whisper model once, through Android's DownloadManager (which needs the
+ * INTERNET permission; the model is the only thing Jnana downloads), checks it against a pinned SHA-256, then moves it
  * into private storage where the transcriber looks for it.
  */
 class ModelDownloader(private val app: App) {
@@ -54,7 +54,12 @@ class ModelDownloader(private val app: App) {
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
             .setAllowedOverMetered(!wifiOnly)
             .setAllowedOverRoaming(false)
-        val id = dm.enqueue(req)
+        val id = try {
+            dm.enqueue(req)
+        } catch (e: Exception) {
+            _state.value = State.Failed(e.message ?: "download could not start")
+            return
+        }
         prefs.edit().putLong("id", id).apply()
         watch(id)
     }

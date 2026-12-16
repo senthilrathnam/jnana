@@ -6,7 +6,7 @@ Jnana records a conversation on a Samsung Galaxy Watch or your phone, transcribe
 It then marks the moments where you got tense, spoke too fast, stumbled or used filler words, right on the transcript.
 You can tap any line to hear how it sounded.
 
-Everything stays on your phone. Transcription runs locally (whisper.cpp); the app has no internet permission.
+Everything stays on your phone. Transcription runs locally (whisper.cpp). The app uses the internet only once, to download the speech model; recordings and transcripts never leave your phone.
 The one download, the speech model, goes through Android's download manager.
 
 > Mood estimates come from body signals, which show arousal, not which emotion. Excitement and nerves look alike.

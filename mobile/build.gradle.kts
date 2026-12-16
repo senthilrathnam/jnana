@@ -27,8 +27,8 @@ android {
         applicationId = "app.jnana" // same as the watch app (Data Layer requirement)
         minSdk = 30
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
         ndk { abiFilters += "arm64-v8a" }
         if (hasWhisper) {
             externalNativeBuild {
