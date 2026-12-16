@@ -29,8 +29,8 @@ android {
         applicationId = "app.jnana"
         minSdk = 30
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
     }
 
     sourceSets.getByName("main").kotlin.directories += if (samsungAar != null) "src/samsung/kotlin" else "src/nosamsung/kotlin"
@@ -45,6 +45,8 @@ android {
     }
 
     buildTypes {
+        // Dev builds install beside the release app instead of clashing with its signature.
+        debug { applicationIdSuffix = ".dev" }
         release {
             isMinifyEnabled = false
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
@@ -78,4 +80,5 @@ dependencies {
     implementation(libs.guava)
     // A transitive dependency pulls Fragment 1.1, which breaks registerForActivityResult.
     implementation(libs.fragment)
+    implementation(libs.health.services)
 }

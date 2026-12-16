@@ -15,6 +15,11 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+    <!-- Wear OS Health Services, used for heart rate when Samsung's SDK isn't available. -->
+    <queries>
+        <package android:name="com.google.android.wearable.healthservices" />
+    </queries>
+
     <!-- Health Platform <queries> entry comes from the Samsung SDK AAR's manifest. -->
 
     <application

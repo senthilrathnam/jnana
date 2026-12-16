@@ -41,6 +41,23 @@ private class SamsungSensorSource(
         override fun run() { flush(); handler.postDelayed(this, FLUSH_MS) }
     }
     private var points = 0
+    private var hrPoints = 0
+
+    // If Samsung's SDK can't give heart rate (not a Galaxy Watch, or Health Platform
+    // developer mode is off), fall back to Wear OS Health Services: HR without HRV.
+    private var fallback: HealthServicesHeartRate? = null
+    private val wantsHr = Features.has(features, Features.HEART)
+    private val hrWatchdog = Runnable { if (wantsHr && hrPoints == 0) useFallback("no data from Samsung Health") }
+
+    private fun useFallback(reason: String) {
+        if (!wantsHr || fallback != null) return
+        Log.i(TAG, "heart rate via Health Services: $reason")
+        handler.removeCallbacks(hrWatchdog)
+        trackers.firstOrNull { it === hrTracker }?.let { runCatching { it.unsetEventListener() }; trackers.remove(it) }
+        hrTracker = null
+        fallback = HealthServicesHeartRate(ctx, sink, status).also { it.start() }
+    }
+    private var hrTracker: HealthTracker? = null
 
     // On-demand ECG state (main thread only).
     private var ecg: HealthTracker? = null
@@ -51,17 +68,24 @@ private class SamsungSensorSource(
     private val ecgTimeout = Runnable { finishEcg("No finger contact, ECG cancelled") }
 
     override fun start() {
+        // Development builds only: a files/force_hs marker tests the Wear OS fallback on a Galaxy Watch.
+        val debuggable = ctx.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
+        if (debuggable && java.io.File(ctx.filesDir, "force_hs").exists()) { useFallback("forced for testing"); return }
         status("Connecting to Samsung Health…")
-        service = HealthTrackingService(object : ConnectionListener {
+        val svcResult = runCatching { HealthTrackingService(object : ConnectionListener {
             override fun onConnectionSuccess() = startTrackers()
             override fun onConnectionEnded() = status("Health service disconnected")
             override fun onConnectionFailed(e: HealthTrackerException) {
                 // Error codes: OLD_PLATFORM_VERSION / PACKAGE_NOT_INSTALLED usually mean
                 // Health Platform needs an update or developer mode isn't on.
-                status("Health connect failed: ${e.errorCode}")
                 Log.w(TAG, "connect failed", e)
+                handler.post { status("Samsung Health unavailable (${e.errorCode})"); useFallback("connect failed ${e.errorCode}") }
             }
-        }, ctx).also { it.connectService() }
+        }, ctx).also { it.connectService() } }
+        service = svcResult.getOrNull()
+        // Not a Galaxy Watch at all: the Samsung service isn't there.
+        svcResult.exceptionOrNull()?.let { Log.w(TAG, "no Samsung Health", it); useFallback("no Samsung Health service") }
+        if (wantsHr) handler.postDelayed(hrWatchdog, HR_WATCHDOG_MS)
     }
 
     private fun startTrackers() {
@@ -71,12 +95,13 @@ private class SamsungSensorSource(
             status(if (Features.has(features, Features.ECG)) "ECG ready" else "")
         } else if (HealthTrackerType.HEART_RATE_CONTINUOUS in supported) {
             svc.getHealthTracker(HealthTrackerType.HEART_RATE_CONTINUOUS).also {
-                it.setEventListener(listener("HR") { dp -> sink(hrFrame(dp)) })
+                it.setEventListener(listener("HR") { dp -> hrPoints++; sink(hrFrame(dp)) })
                 trackers += it
+                hrTracker = it
             }
             status("HR tracking")
         } else {
-            status("HR continuous not supported")
+            useFallback("HR continuous not supported")
         }
         if (Features.has(features, Features.SKIN_TEMP) && HealthTrackerType.SKIN_TEMPERATURE_CONTINUOUS in supported) {
             runCatching {
@@ -120,7 +145,8 @@ private class SamsungSensorSource(
         override fun onError(error: HealthTracker.TrackerError) {
             // PERMISSION_ERROR → BODY_SENSORS not granted; SDK_POLICY_ERROR → Health Platform dev mode off.
             Log.w(TAG, "$name tracker error: $error")
-            status("$name error: $error")
+            if (name == "HR") handler.post { useFallback("tracker error $error") }
+            else status("$name error: $error")
         }
     }
 
@@ -182,6 +208,8 @@ private class SamsungSensorSource(
 
     override fun stop() {
         handler.removeCallbacks(flusher)
+        handler.removeCallbacks(hrWatchdog)
+        fallback?.stop(); fallback = null
         if (ecg != null) finishEcg("ECG stopped")
         trackers.forEach { runCatching { it.unsetEventListener() } }
         trackers.clear()
@@ -192,6 +220,8 @@ private class SamsungSensorSource(
     companion object {
         private const val TAG = "SamsungSensors"
         private const val FLUSH_MS = 5_000L
+        // Samsung's continuous HR batches, so allow a few flushes before giving up on it.
+        private const val HR_WATCHDOG_MS = 25_000L
         private const val ECG_TARGET_MS = 30_000L
         private const val ECG_GIVE_UP_MS = 90_000L
     }

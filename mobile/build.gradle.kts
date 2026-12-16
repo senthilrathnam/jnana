@@ -27,8 +27,8 @@ android {
         applicationId = "app.jnana" // same as the watch app (Data Layer requirement)
         minSdk = 30
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
         ndk { abiFilters += "arm64-v8a" }
         if (hasWhisper) {
             externalNativeBuild {
@@ -64,6 +64,8 @@ android {
     }
 
     buildTypes {
+        // Dev builds install beside the release app instead of clashing with its signature.
+        debug { applicationIdSuffix = ".dev" }
         release {
             isMinifyEnabled = false
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")

@@ -12,44 +12,78 @@ The one download, the speech model, goes through Android's download manager.
 > Mood estimates come from body signals, which show arousal, not which emotion. Excitement and nerves look alike.
 > This is a practice aid, not a medical device.
 
-## What you need
+## Supported devices
 
-| | |
+### Phones
+
+| Phone | Supported? |
 |---|---|
-| Phone | Android 11+ (tested on Galaxy S26 Ultra, Android 17). 64-bit (arm64). About 400 MB free. |
-| Watch (optional) | Samsung Galaxy Watch on Wear OS 4+ (tested on Galaxy Watch7, Wear OS 6). |
-| Health readings | Samsung's Health Platform **developer mode** on the watch (see below). Without it the watch records audio only. |
+| Android phone, any brand (Samsung, Pixel, OnePlus, Motorola, Xiaomi…), **Android 11 or later, 64-bit** | ✅ Yes |
+| Older Android (10 or earlier) or 32-bit phones | ❌ No |
+| iPhone | ❌ No (Jnana is Android only) |
 
-Without a watch, Jnana records with the phone's mic or a Bluetooth headset (audio only).
+The phone needs about 400 MB free: about 200 MB for the speech model, plus the recordings (about 9 MB per hour).
+
+### Watches
+
+| Watch | Supported? | What you get |
+|---|---|---|
+| **Samsung Galaxy Watch4 or newer** (Watch4, 5, 6, 7, Ultra, 8… on Wear OS), **Health Platform developer mode ON** | ✅ Full | Audio, heart rate **and HRV**, skin temperature (Watch5 and newer), movement |
+| **Samsung Galaxy Watch4 or newer**, developer mode OFF | ✅ Partial | Audio, heart rate (no HRV), movement |
+| **Other Wear OS 3+ watches** (Google Pixel Watch, TicWatch, Fossil, OnePlus Watch 2…) | ✅ Partial | Audio, heart rate (no HRV), movement. Not tested on these yet. |
+| Galaxy Watch3 or older (Tizen), Galaxy Fit | ❌ No | These don't run Wear OS apps |
+| Apple Watch, Garmin, Fitbit, Amazfit, Huawei, Withings | ❌ No | These don't run Wear OS apps |
+| No watch | ✅ Phone only | Record with the phone mic or a Bluetooth headset; no health data |
+
+- **HRV** (heart-rate variability) needs beat-to-beat timing, which only Samsung's sensor library provides,
+  and only with developer mode on. Without HRV, the mood estimate relies on heart rate, speech and movement.
+- The watch must be paired with the phone in the usual way (Galaxy Wearable app for Galaxy Watches, Pixel Watch
+  app or Wear OS app for others). A Galaxy Watch works with non-Samsung Android phones.
+- Health readings only come while the watch is worn snugly on the wrist.
 
 ## Install
 
-Download both APKs from the [Releases](../../releases) page. They're signed with the same key, which the phone and
-watch apps need in order to talk to each other.
+Download both APKs from the [Releases](../../releases) page. Always install the phone and watch apps **from the
+same release**: they're signed with the same key, and they only connect to each other when they match.
 
 ### Phone
-Open `Jnana-<version>-phone.apk` on the phone and allow installing from your browser or file manager when asked.
-On first launch, tap **Download on Wi-Fi** to fetch the speech model (190 MB, Whisper small.en from Hugging Face,
-checked against a fixed SHA-256).
+1. Open `Jnana-<version>-phone.apk` on the phone. Allow installing apps from your browser or file manager when asked.
+   (Samsung phones: if **Auto Blocker** is on, it blocks this; turn it off in Settings → Security and privacy →
+   Auto Blocker, install, then turn it back on.)
+2. Open Jnana and tap **Download on Wi-Fi** to fetch the speech model (190 MB, Whisper small.en from Hugging Face,
+   checked against a fixed SHA-256). It only downloads once.
+3. Tap **● Record** and allow the microphone (and notifications) when asked.
 
 ### Watch
-Wear OS has no file manager installer, so the watch app goes on over wireless ADB from a computer with
-[platform-tools](https://developer.android.com/tools/releases/platform-tools):
+Watches can't install a downloaded app file, so the watch app goes on from a computer (Windows, Mac or Linux)
+over Wi-Fi, using Google's free [platform-tools](https://developer.android.com/tools/releases/platform-tools) (`adb`).
+Put the watch and the computer on the same Wi-Fi network.
 
-1. On the watch: Settings → About watch → Software → tap **Software version** 5 times to unlock Developer options.
-2. Developer options → turn on **ADB debugging** and **Wireless debugging** (watch and computer on the same Wi-Fi).
-3. Wireless debugging → **Pair new device**, then on the computer:
+1. **Developer options:** on the watch, Settings → About watch → Software information → tap **Software version**
+   5 times (Pixel Watch: Settings → System → About → tap **Build number** 7 times).
+2. Settings → Developer options → turn on **ADB debugging** and **Wireless debugging**.
+3. Wireless debugging → **Pair new device**. The watch shows an address and a pairing code. On the computer:
    ```
-   adb pair <address-shown-on-watch>      # enter the pairing code
-   adb connect <address-shown-on-watch>
+   adb pair <address-shown-for-pairing>        # type the pairing code when asked
+   adb connect <address-shown-on-the-Wireless-debugging-screen>
    adb install Jnana-<version>-watch.apk
    ```
-4. Turn Wireless debugging off again afterwards.
+4. Open Jnana on the watch and allow the microphone and body sensors when asked.
+5. Turn **Wireless debugging** off again afterwards (you can turn Developer options off too).
 
-### Health readings (watch)
-Samsung only lets approved partner apps read the watch's health sensors. For personal use, turn on developer mode:
-on the watch, Settings → Apps → **Health Platform**, tap the title about 10 times until **[Dev mode]** appears.
-Without it, recordings still work but have no heart-rate or temperature data.
+### Galaxy Watch: turning on full health readings (HRV and skin temperature)
+Samsung only lets approved partner apps read the detailed sensors. For your own use you can switch on
+**Health Platform developer mode**:
+
+1. On the watch: Settings → Apps → **Health Platform** (on some versions: Settings → Apps → See all apps →
+   Health Platform).
+2. Tap the **Health Platform** title at the top about **10 times** until **[Dev mode]** appears next to it.
+3. Restart Jnana on the watch.
+
+Leave it on while you use Jnana; if you turn it off, Jnana falls back to basic heart rate (no HRV, no skin
+temperature). If you don't see [Dev mode] appear, update Health Platform from the Galaxy Store and try again.
+
+On other Wear OS watches there's nothing to switch on: heart rate comes from Wear OS itself.
 
 ## Using it
 
@@ -79,8 +113,8 @@ Requirements: Android Studio (with NDK and CMake from the SDK Manager), JDK 17+ 
    ```
 2. **Samsung Health Sensor SDK:** download the `.aar` from
    [developer.samsung.com/health/sensor](https://developer.samsung.com/health/sensor) (accept Samsung's terms) and put it
-   in `wear/libs/`. It isn't included here; its licence doesn't allow redistributing it. Without it the watch app builds
-   and records audio only.
+   in `wear/libs/`. It isn't included here; its licence doesn't allow redistributing it. Without it the watch app still
+   builds, with heart rate from Wear OS Health Services only (no HRV or skin temperature).
 3. Build: `./gradlew assembleDebug` (Windows: `gradlew.bat`). Install the phone and watch APKs **from the same build
    machine**, since both must be signed with the same key.
 4. Release builds: put a keystore and `signing/keystore.properties` (`storeFile`, `storePassword`, `keyAlias`,
@@ -107,13 +141,17 @@ accelerometer: movement level           │  (resumes after drops, phone acks)  
 - Mood: each 30 s window is compared with your calm level (the calmest still minute, or a baseline learned over
   sessions): heart-rate rise, HRV drop, falling skin temperature, speaking rate and filler words. High wrist movement
   is labelled "Moving" rather than stress.
+- Heart rate: Samsung Health Sensor SDK first (HR + beat intervals, skin temperature). If it isn't available
+  (not a Galaxy Watch, developer mode off, or no data within 25 s), Wear OS Health Services takes over for heart
+  rate only (`wear/.../sensors/HealthServicesHeartRate.kt`).
 - ECG support exists in the code (`Features.ECG_ENABLED`) but is switched off in this release.
 
 ## Known limitations
 
 - Whisper tends to tidy up "um"/"uh", so some fillers are missed.
-- The watch app must be installed over ADB.
-- Health readings need Health Platform developer mode (or Samsung partner approval).
+- The watch app must be installed over ADB (it isn't on the Play Store).
+- HRV and skin temperature need a Galaxy Watch with Health Platform developer mode (or Samsung partner approval).
+- Heart rate on non-Samsung watches hasn't been tested on real hardware yet. Reports welcome.
 - English only (small.en model).
 
 ## Licence and credits
